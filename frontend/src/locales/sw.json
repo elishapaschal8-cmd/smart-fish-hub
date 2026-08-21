@@ -1,0 +1,51 @@
+{
+  "brand": {
+    "name": "AquaPhase",
+    "tagline": "Kilimo cha Samaki. Mustakabali Endelevu.",
+    "subtitle": "Vibunifu • Badilisha • Endelevu"
+  },
+  "nav": {
+    "dashboard": "Dashibodi",
+    "features": "Vipengele",
+    "contact": "Mawasiliano",
+    "language": "Lugha"
+  },
+  "auth": {
+    "login": "Ingia",
+    "register": "Jiandikishe",
+    "reset": "Rejesha nywila",
+    "welcome": "Karibu tena",
+    "create": "Unda akaunti",
+    "secure": "Rejesha akaunti kwa usalama",
+    "fullName": "Jina kamili",
+    "phone": "Namba ya simu",
+    "password": "Nywila",
+    "role": "Kazi",
+    "otp": "Msimbo wa OTP",
+    "newPassword": "Nywila mpya",
+    "signIn": "Ingia",
+    "createAccount": "Unda akaunti",
+    "sendOtp": "Tuma OTP",
+    "verifyOtp": "Thibitisha na rejesha",
+    "forgot": "Umesahau nywila?",
+    "remember": "Nikumbuke",
+    "accountReady": "Akaunti yako iko tayari kwa hatua inayofuata.",
+    "securityNote": "Tumia nywila zenye nguvu na usisambaze OTP kwa mtu yeyote."
+  },
+  "features": {
+    "water": "Ubora wa maji",
+    "feeding": "Akili ya chakula",
+    "profit": "Udhibiti wa faida",
+    "health": "Afya ya samaki",
+    "title": "Jukwaa kamili la kufanya maamuzi bora ya ufugaji wa samaki."
+  },
+  "stats": {
+    "waterQuality": "Ubora wa maji",
+    "feedPlanner": "Mpango wa chakula",
+    "healthAdvisor": "Mshauri wa afya",
+    "profit": "Faida"
+  },
+  "footer": {
+    "rights": "Haki zote zimehifadhiwa."
+  }
+}
