@@ -1,8 +1,9 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('./database');
+const { sendSMS } = require('./sms');
 
-const SECRET = 'smartfishhub2026';
+const SECRET = process.env.JWT_SECRET || 'smartfishhub2026';
 
 function sajili(jina, simu, nywila, role) {
   const hashed = bcrypt.hashSync(nywila, 10);
@@ -39,4 +40,44 @@ function thibitisha(token) {
   }
 }
 
-module.exports = { sajili, ingia, thibitisha };
+async function requestPasswordReset(simu) {
+  // Ensure user exists
+  const user = db.prepare(`SELECT * FROM users WHERE simu = ?`).get(simu);
+  if (!user) throw new Error('Namba ya simu haijapatikana!');
+
+  // Rate limit: don't send if an unexpired OTP exists (15 minutes)
+  const nowISO = new Date().toISOString();
+  const existing = db.prepare(`SELECT * FROM password_resets WHERE simu = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 1`).get(simu, nowISO);
+  if (existing) {
+    throw new Error('OTP tayari imetumwa hivi karibuni. Subiri dakika chache kabla ya kujaribu tena.');
+  }
+
+  // generate OTP
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpHash = bcrypt.hashSync(otp, 10);
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 minutes
+
+  const stmt = db.prepare(`INSERT INTO password_resets (simu, otp_hash, expires_at) VALUES (?, ?, ?)`);
+  stmt.run(simu, otpHash, expiresAt);
+
+  // send SMS (placeholder or Twilio if configured)
+  await sendSMS(simu, `AquaPhase password reset code: ${otp} (inatumika dakika 15).`);
+  return true;
+}
+
+function verifyPasswordReset(simu, otp, newPassword) {
+  const nowISO = new Date().toISOString();
+  const row = db.prepare(`SELECT * FROM password_resets WHERE simu = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 1`).get(simu, nowISO);
+  if (!row) throw new Error('Hakuna OTP au imekwisha muda. Tafadhali omba OTP tena.');
+
+  const match = bcrypt.compareSync(otp, row.otp_hash);
+  if (!match) throw new Error('OTP si sahihi.');
+
+  const hashed = bcrypt.hashSync(newPassword, 10);
+  db.prepare(`UPDATE users SET nywila = ? WHERE simu = ?`).run(hashed, simu);
+  db.prepare(`DELETE FROM password_resets WHERE simu = ?`).run(simu);
+
+  return true;
+}
+
+module.exports = { sajili, ingia, thibitisha, requestPasswordReset, verifyPasswordReset };

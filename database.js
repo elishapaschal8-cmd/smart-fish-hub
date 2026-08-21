@@ -43,6 +43,14 @@ db.exec(`
     ushauri TEXT,
     recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    simu TEXT NOT NULL,
+    otp_hash TEXT NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 console.log('Database imefunguliwa vizuri!');

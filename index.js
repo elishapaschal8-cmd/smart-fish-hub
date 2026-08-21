@@ -3,8 +3,8 @@ const express = require('express');
 const app = express();
 const PORT = 3000;
 const db = require('./database');
-const { zungumzaNaDaktari } = require('./daktari');
-const { sajili, ingia, thibitisha } = require('./auth');
+const { zungumzaNaDaktari } = require('./daktari.fixed');
+const { sajili, ingia, thibitisha, requestPasswordReset, verifyPasswordReset } = require('./auth');
 
 app.use(express.json());
 
@@ -13,13 +13,13 @@ app.use(express.json());
 // ============================================
 
 const KB_FEEDING = [
-  { min_abw: 0,   max_abw: 1,  rate: 23, pellet: '0.2-0.5mm(powder)', frequency: 6-8 },
-  { min_abw: 1, max_abw: 5,    rate: 13, pellet: '0.8-1.2mm',   frequency: 4-6 },
-  { min_abw: 5,   max_abw: 20,   rate: 9.0,  pellet: '1.5-2.0mm', frequency: 3-4 },
-  { min_abw: 20,  max_abw: 100,  rate: 6.0,  pellet: '2.0-3.0mm',   frequency: 3 },
-  { min_abw: 100, max_abw: 250,  rate: 4.0, pellet: '3.0-4.0mm',   frequency: 3 },
-  { min_abw: 250, max_abw: 400,  rate: 3.25,  pellet: '4mm',   frequency: 2 },
-  { min_abw: 400, max_abw: 9999, rate: 2.35, pellet: '4mm',   frequency: 2 },
+  { min_abw: 0,   max_abw: 1,  rate: 23, pellet: '0.2-0.5mm(powder)', frequency: '6-8' },
+  { min_abw: 1, max_abw: 5,    rate: 13, pellet: '0.8-1.2mm',   frequency: '4-6' },
+  { min_abw: 5,   max_abw: 20,   rate: 9.0,  pellet: '1.5-2.0mm', frequency: '3-4' },
+  { min_abw: 20,  max_abw: 100,  rate: 6.0,  pellet: '2.0-3.0mm',   frequency: '3' },
+  { min_abw: 100, max_abw: 250,  rate: 4.0, pellet: '3.0-4.0mm',   frequency: '3' },
+  { min_abw: 250, max_abw: 400,  rate: 3.25,  pellet: '4mm',   frequency: '2' },
+  { min_abw: 400, max_abw: 9999, rate: 2.35, pellet: '4mm',   frequency: '2' },
 ];
 
 const KB_TEMPERATURE = [
@@ -394,6 +394,32 @@ app.post('/ingia', (req, res) => {
   try {
     const matokeo = ingia(simu, nywila);
     res.json({ kosa: false, ...matokeo });
+  } catch (err) {
+    res.json({ kosa: true, ujumbe: err.message });
+  }
+});
+
+// ============================================
+// PASSWORD RESET (SMS OTP)
+// ============================================
+
+app.post('/password-reset/request', async (req, res) => {
+  const { simu } = req.body;
+  if (!simu) return res.json({ kosa: true, ujumbe: 'Weka namba ya simu!' });
+  try {
+    await requestPasswordReset(simu);
+    res.json({ kosa: false, ujumbe: 'OTP imetumwa kwa simu yako.' });
+  } catch (err) {
+    res.json({ kosa: true, ujumbe: err.message });
+  }
+});
+
+app.post('/password-reset/verify', (req, res) => {
+  const { simu, otp, newPassword } = req.body;
+  if (!simu || !otp || !newPassword) return res.json({ kosa: true, ujumbe: 'Weka simu, otp na nywila mpya.' });
+  try {
+    verifyPasswordReset(simu, otp, newPassword);
+    res.json({ kosa: false, ujumbe: 'Nywila imesasishwa.' });
   } catch (err) {
     res.json({ kosa: true, ujumbe: err.message });
   }
