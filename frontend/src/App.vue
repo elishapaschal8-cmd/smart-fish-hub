@@ -4,6 +4,9 @@ import { useI18n } from 'vue-i18n'
 
 const { locale, t } = useI18n()
 
+const API_BASE = 'http://localhost:3000'
+const AUTH_KEY = 'aquaphase-token'
+
 type AuthTab = 'login' | 'register' | 'reset'
 
 const activeTab = ref<AuthTab>('login')
@@ -46,19 +49,83 @@ function setTab(tab: AuthTab) {
   status.value = ''
 }
 
-function handleForm() {
-  if (activeTab.value === 'login') {
-    status.value = 'Login request is ready. Connect this form to /ingia in the backend.'
-    return
+async function apiRequest<T>(path: string, payload: Record<string, unknown>): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+
+  const data = await response.json()
+  if (!response.ok || data.kosa) {
+    throw new Error(data.ujumbe || data.message || 'Request failed')
   }
 
-  if (activeTab.value === 'register') {
-    status.value = 'Registration request is ready. Connect this form to /sajili in the backend.'
-    return
-  }
-
-  status.value = 'OTP reset request is ready. Connect this form to /password-reset/request and /password-reset/verify.'
+  return data as T
 }
+
+function saveToken(token: string) {
+  localStorage.setItem(AUTH_KEY, token)
+}
+
+async function handleLogin() {
+  try {
+    const payload = {
+      simu: form.value.phone,
+      nywila: form.value.password,
+    }
+
+    const result = await apiRequest<{ token: string; jina: string; role: string; user_id: number }>('/ingia', payload)
+    saveToken(result.token)
+    status.value = `Umeingia vizuri, ${result.jina}.`
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Imeshindwa kuingia.'
+  }
+}
+
+async function handleRegister() {
+  try {
+    const payload = {
+      jina: form.value.name,
+      simu: form.value.phone,
+      nywila: form.value.password,
+      role: form.value.role,
+    }
+
+    const result = await apiRequest<{ ujumbe: string; user?: { user_id: number } }>('/sajili', payload)
+    status.value = result.ujumbe || 'Umeandikisha vizuri.'
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Imeshindwa kujisajili.'
+  }
+}
+
+async function handleResetRequest() {
+  try {
+    const payload = { simu: form.value.phone }
+    const result = await apiRequest<{ ujumbe: string }>('/password-reset/request', payload)
+    status.value = result.ujumbe || 'OTP imetumwa.'
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Imeshindwa kutuma OTP.'
+  }
+}
+
+async function handleResetVerify() {
+  try {
+    const payload = {
+      simu: form.value.phone,
+      otp: form.value.otp,
+      newPassword: form.value.newPassword,
+    }
+
+    const result = await apiRequest<{ ujumbe: string }>('/password-reset/verify', payload)
+    status.value = result.ujumbe || 'Nywila imesasishwa.'
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : 'Imeshindwa kubadilisha nywila.'
+  }
+}
+
 </script>
 
 <template>
@@ -173,7 +240,7 @@ function handleForm() {
                 {{ t('auth.forgot') }}
               </button>
             </div>
-            <button type="button" class="action-button" @click="handleForm">
+            <button type="button" class="action-button" @click="handleLogin">
               {{ t('auth.signIn') }}
             </button>
           </div>
@@ -200,7 +267,7 @@ function handleForm() {
                 <option value="admin">Admin</option>
               </select>
             </label>
-            <button type="button" class="action-button" @click="handleForm">
+            <button type="button" class="action-button" @click="handleRegister">
               {{ t('auth.createAccount') }}
             </button>
           </div>
@@ -211,7 +278,7 @@ function handleForm() {
               <span>{{ t('auth.phone') }}</span>
               <input v-model="form.phone" type="tel" placeholder="0712 345 678" />
             </label>
-            <button type="button" class="action-button" @click="handleForm">
+            <button type="button" class="action-button" @click="handleResetRequest">
               {{ t('auth.sendOtp') }}
             </button>
             <label>
@@ -222,7 +289,7 @@ function handleForm() {
               <span>{{ t('auth.newPassword') }}</span>
               <input v-model="form.newPassword" type="password" placeholder="••••••••" />
             </label>
-            <button type="button" class="action-button" @click="handleForm">
+            <button type="button" class="action-button" @click="handleResetVerify">
               {{ t('auth.verifyOtp') }}
             </button>
           </div>
