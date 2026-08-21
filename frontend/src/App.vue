@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import DashboardView from './views/DashboardView.vue'
 
 const { locale, t } = useI18n()
 
 const API_BASE = 'http://localhost:3000'
 const AUTH_KEY = 'aquaphase-token'
+const isLoggedIn = ref(false)
 
 type AuthTab = 'login' | 'register' | 'reset'
 
@@ -79,6 +81,7 @@ async function handleLogin() {
 
     const result = await apiRequest<{ token: string; jina: string; role: string; user_id: number }>('/ingia', payload)
     saveToken(result.token)
+    isLoggedIn.value = true
     status.value = `Umeingia vizuri, ${result.jina}.`
   } catch (error) {
     status.value = error instanceof Error ? error.message : 'Imeshindwa kuingia.'
@@ -125,11 +128,12 @@ async function handleResetVerify() {
     status.value = error instanceof Error ? error.message : 'Imeshindwa kubadilisha nywila.'
   }
 }
-
 </script>
 
 <template>
-  <div class="app-shell">
+  <DashboardView v-if="isLoggedIn" />
+
+  <div v-else class="app-shell">
     <header class="topbar">
       <div class="brand-wrap" aria-label="AquaPhase brand">
         <img src="/assets/aquaphase/logo.png" alt="AquaPhase logo" class="brand-logo" />
