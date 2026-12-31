@@ -3,7 +3,9 @@ const jwt = require('jsonwebtoken');
 const db = require('./database');
 const { sendSMS } = require('./sms');
 
-const SECRET = process.env.JWT_SECRET || 'smartfishhub2026';
+const SECRET = process.env.JWT_SECRET;
+if (!SECRET?.trim()) throw new Error('JWT_SECRET is required');
+const MAX_OTP_ATTEMPTS = 5;
 
 function sajili(jina, simu, nywila, role) {
   const hashed = bcrypt.hashSync(nywila, 10);
@@ -67,18 +69,29 @@ async function requestPasswordReset(simu) {
   return true;
 }
 
-function verifyPasswordReset(simu, otp, newPassword) {
+// Commit failed attempts before reporting errors to the route.
+const consumeReset = db.transaction((simu, otp, newPassword) => {
   const nowISO = new Date().toISOString();
   const row = db.prepare(`SELECT * FROM password_resets WHERE simu = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 1`).get(simu, nowISO);
-  if (!row) throw new Error('Hakuna OTP au imekwisha muda. Tafadhali omba OTP tena.');
+  if (!row) return 'Hakuna OTP au imekwisha muda. Tafadhali omba OTP tena.';
+  const locked = 'Umejaribu mara nyingi. Subiri muda wa OTP uishe kabla ya kuomba nyingine.';
+  if (row.failed_attempts >= MAX_OTP_ATTEMPTS) return locked;
 
-  const match = bcrypt.compareSync(otp, row.otp_hash);
-  if (!match) throw new Error('OTP si sahihi.');
+  if (typeof otp !== 'string' || !/^\d{6}$/.test(otp) || !bcrypt.compareSync(otp, row.otp_hash)) {
+    db.prepare('UPDATE password_resets SET failed_attempts = failed_attempts + 1 WHERE id = ?').run(row.id);
+    return row.failed_attempts + 1 >= MAX_OTP_ATTEMPTS ? locked : 'OTP si sahihi.';
+  }
 
   const hashed = bcrypt.hashSync(newPassword, 10);
   db.prepare(`UPDATE users SET nywila = ? WHERE simu = ?`).run(hashed, simu);
   db.prepare(`DELETE FROM password_resets WHERE simu = ?`).run(simu);
 
+  return null;
+});
+
+function verifyPasswordReset(simu, otp, newPassword) {
+  const error = consumeReset.immediate(simu, otp, newPassword);
+  if (error) throw new Error(error);
   return true;
 }
 

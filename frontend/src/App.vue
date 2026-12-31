@@ -5,7 +5,8 @@ import DashboardView from './views/DashboardView.vue'
 
 const { locale, t } = useI18n()
 
-const API_BASE = 'http://localhost:3000'
+const API_BASE = (import.meta.env.VITE_API_BASE_URL?.trim() ||
+  (import.meta.env.DEV ? 'http://localhost:3000' : '')).replace(/\/+$/, '')
 const AUTH_KEY = 'aquaphase-token'
 const isLoggedIn = ref(false)
 
