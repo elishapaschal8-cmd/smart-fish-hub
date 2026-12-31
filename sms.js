@@ -17,9 +17,7 @@ async function sendSMS(to, body) {
     }
   }
 
-  // Fallback: log to console (development)
-  console.log(`[SMS placeholder] To: ${to} — ${body}`);
-  return true;
+  throw new Error('SMS delivery is not configured');
 }
 
 module.exports = { sendSMS };

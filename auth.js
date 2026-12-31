@@ -52,16 +52,18 @@ async function requestPasswordReset(simu) {
     throw new Error('OTP tayari imetumwa hivi karibuni. Subiri dakika chache kabla ya kujaribu tena.');
   }
 
-  // generate OTP
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const otp = require('node:crypto').randomInt(100000, 1000000).toString();
   const otpHash = bcrypt.hashSync(otp, 10);
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 minutes
 
   const stmt = db.prepare(`INSERT INTO password_resets (simu, otp_hash, expires_at) VALUES (?, ?, ?)`);
-  stmt.run(simu, otpHash, expiresAt);
-
-  // send SMS (placeholder or Twilio if configured)
-  await sendSMS(simu, `AquaPhase password reset code: ${otp} (inatumika dakika 15).`);
+  const { lastInsertRowid } = stmt.run(simu, otpHash, expiresAt);
+  try {
+    await sendSMS(simu, `AquaPhase password reset code: ${otp} (inatumika dakika 15).`);
+  } catch {
+    db.prepare('DELETE FROM password_resets WHERE id = ?').run(lastInsertRowid);
+    throw new Error('SMS haijatumwa. Tafadhali jaribu tena.');
+  }
   return true;
 }
 
