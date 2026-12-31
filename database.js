@@ -43,7 +43,21 @@ db.exec(`
     ushauri TEXT,
     recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    simu TEXT NOT NULL,
+    otp_hash TEXT NOT NULL,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
+
+// Upgrade databases created before OTP attempt limits were added.
+if (!db.pragma('table_info(password_resets)').some(column => column.name === 'failed_attempts')) {
+  db.exec('ALTER TABLE password_resets ADD COLUMN failed_attempts INTEGER NOT NULL DEFAULT 0');
+}
 
 console.log('Database imefunguliwa vizuri!');
 

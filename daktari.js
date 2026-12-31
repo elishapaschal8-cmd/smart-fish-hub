@@ -49,6 +49,11 @@ Anza mazungumzo kwa: "Habari! Mimi ni Daktari wa Samaki wa Smart Fish Hub Tanzan
     }))
   ];
 
+  const API_KEY = process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY;
+  if (!API_KEY) {
+    throw new Error('Missing API key for external chat API. Set GROQ_API_KEY or OPENAI_API_KEY in your environment.');
+  }
+
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: {

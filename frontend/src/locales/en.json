@@ -1,0 +1,51 @@
+{
+  "brand": {
+    "name": "AquaPhase",
+    "tagline": "Smart Aquaculture. Sustainable Future.",
+    "subtitle": "Innovate • Transform • Sustain"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "features": "Features",
+    "contact": "Contact",
+    "language": "Language"
+  },
+  "auth": {
+    "login": "Login",
+    "register": "Register",
+    "reset": "Reset password",
+    "welcome": "Welcome back",
+    "create": "Create account",
+    "secure": "Secure account recovery",
+    "fullName": "Full name",
+    "phone": "Phone number",
+    "password": "Password",
+    "role": "Role",
+    "otp": "OTP code",
+    "newPassword": "New password",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "sendOtp": "Send OTP",
+    "verifyOtp": "Verify and reset",
+    "forgot": "Forgot password?",
+    "remember": "Remember me",
+    "accountReady": "Your account is ready for the next phase.",
+    "securityNote": "Use strong passwords and never share OTP codes."
+  },
+  "features": {
+    "water": "Water quality",
+    "feeding": "Feed intelligence",
+    "profit": "Profit control",
+    "health": "Fish health",
+    "title": "A complete platform for better aquaculture decisions."
+  },
+  "stats": {
+    "waterQuality": "Water quality",
+    "feedPlanner": "Feed planner",
+    "healthAdvisor": "Health advisor",
+    "profit": "Profit insights"
+  },
+  "footer": {
+    "rights": "All rights reserved."
+  }
+}
